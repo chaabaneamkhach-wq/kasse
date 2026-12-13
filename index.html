@@ -10,7 +10,7 @@
 <script src="vendor/firebase-firestore-compat.js?v=2"></script>
 <meta name="claude:search" content="A point-of-sale style stock app for a small cosmetics shop, in Moroccan Arabic. Users record sales, purchases and stock adjustments, browse products with photos, and keep a separate B invoice book with clients, credit balances, purchase orders and profit. Light blue and white tablet layout with bottom tabs, like a cashier app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
   /* Layout: app shell = slim top bar, two-pane workspace, 4-tab bottom bar. Quantity only. */
   :root {
@@ -3939,7 +3939,7 @@ Reply with ONLY this JSON:
 </div></div>
 <div id="webShop" data-noi18n hidden>
 <style>
-#webShop{position:fixed;inset:0;z-index:9000;background:#fff;overflow-y:auto;font-family:var(--font);color:var(--ink);-webkit-overflow-scrolling:touch}
+#webShop{position:fixed;inset:0;z-index:9000;background:#fff;overflow-y:auto;font-family:'Tajawal',system-ui,sans-serif;color:var(--ink);-webkit-overflow-scrolling:touch}
 #webShop *{box-sizing:border-box;min-width:0}
 #webShop .wh{background:var(--acc);color:#fff;padding:22px 16px 18px}
 #webShop .wh h1{margin:0 0 4px;font-size:clamp(26px,5vw,36px);line-height:1.1}
@@ -3962,6 +3962,8 @@ Reply with ONLY this JSON:
 #webShop .wp img{width:84%;height:84%;object-fit:contain}
 #webShop .wp .mono{font-weight:700;color:var(--acc);opacity:.6;padding:8px;text-align:center}
 #webShop .wed{position:absolute;top:6px;inset-inline-end:6px;z-index:2;border:0;border-radius:999px;width:36px;height:36px;background:#fff;box-shadow:0 1px 4px #0003;font-size:18px;cursor:pointer}
+#webShop .wuse{display:inline-block;font-size:12px;font-weight:700;color:#7c3aed;background:#f3e8ff;border-radius:999px;padding:2px 9px;margin:3px 0}
+#webShop button,#webShop input,#webShop textarea{font-family:inherit}
 #webShop .wnum{position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:#fff;font-size:12px;border-radius:999px;padding:2px 8px}
 #webShop .wb{padding:9px 11px 11px;display:flex;flex-direction:column;gap:6px;flex:1}
 #webShop .wnm{font-size:14px;line-height:1.3;direction:ltr;text-align:right;flex:1}
@@ -4004,6 +4006,10 @@ const BR=['Beauty of Joseon','Some By Mi','K-Secret','Dr. Althea','Dr.Melaxin','
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const price=p=>{const m=String(p.p).match(/\d+/);return m?+m[0]:null};
+const USE={"2": "تفتيح البقع", "3": "حب الشباب والاحمرار", "4": "واقي شمس خفيف", "5": "البقع الداكنة", "6": "نضارة وتفتيح", "7": "الهالات والتجاعيد", "8": "تهدئة وترطيب", "9": "واقي شمس مرطب", "10": "واقي شمس ونضارة", "11": "واقي شمس وشد", "12": "توحيد اللون", "13": "واقي شمس مرطب", "14": "تفتيح لطيف", "15": "التجاعيد والشد", "16": "حب الشباب", "17": "الهالات السوداء", "18": "مكافحة التجاعيد", "19": "المسام والبقع", "20": "واقي شمس للبقع", "21": "شد البشرة", "22": "واقي شمس للحساسة", "23": "ترطيب ونضارة", "24": "نضارة وإشراق", "26": "تجديد ومكافحة الشيخوخة", "27": "تقشير وتفتيح", "28": "تنظيف عميق", "30": "امتلاء وتجاعيد", "31": "تجديد البشرة", "32": "ترطيب عميق", "34": "تهدئة وترميم", "36": "ترطيب خفيف", "37": "شد البشرة", "38": "ترطيب الشفاه", "39": "تقوية حاجز البشرة", "41": "تقشير ونضارة", "42": "شد وتجديد", "44": "تجديد ومكافحة التجاعيد", "45": "تهدئة وترميم", "46": "تقشير وتنقية", "47": "تقشير وتنعيم", "48": "ترميم وتجديد", "49": "تفتيح ونضارة", "50": "ترطيب الشفاه", "51": "رذاذ مهدئ", "52": "تجاعيد العين", "53": "حب الشباب والبقع", "55": "تفتيح البشرة", "56": "حب الشباب في الجسم", "57": "انتفاخ العين", "58": "ترطيب وكولاجين", "59": "تفتيح ونضارة", "61": "تجديد وحيوية", "62": "قناع ليلي مرطب", "63": "نضارة وكولاجين", "64": "تغذية الشعر", "65": "شد وتجاعيد", "66": "أكياس العين", "67": "تجديد وتنعيم", "68": "إزالة المكياج", "69": "شامبو طبيعي", "70": "غسول يومي", "71": "توازن وتهدئة", "72": "واقي شمس مرطب", "73": "تهدئة البشرة", "74": "غسول مهدئ", "75": "واقي شمس خفيف", "76": "تفتيح ونضارة", "77": "قناع ونضارة", "78": "حب الشباب والبقع", "79": "غسول للحساسة", "80": "شد ورفع", "81": "رذاذ مرطب", "82": "تجاعيد العين", "83": "تجديد ونضارة", "84": "تفتيح البقع", "85": "ترطيب وامتلاء"};
+const BKEY=n=>{const l=n.toLowerCase();const b=BR.find(x=>l.startsWith(x.toLowerCase()));return b?(b==='Dr.melaxin'?'Dr.Melaxin':b):''};
+(()=>{const cnt={};CAT.forEach(p=>{p.br=BKEY(p.name);cnt[p.br]=(cnt[p.br]||0)+1});CAT.forEach(p=>{p.c=cnt[p.br]>1?'b_'+p.br:'b_other'});
+const ks=Object.keys(cnt).filter(k=>k&&cnt[k]>1).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));CATS.length=0;ks.forEach(k=>CATS.push(['b_'+k,k]));CATS.push(['b_other','ماركات أخرى'])})();
 const split=n=>{const b=BR.find(x=>n.toLowerCase().startsWith(x.toLowerCase()));return b&&n.length>b.length+2?[b,n.slice(b.length).trim()]:['',n]};
 let cart={},ns=null,usr=null,AV=null,curCat=null,avSub=null,OWN=false,IMG={};
 const isOut=p=>AV&&p.pid&&(p.pid in AV)?!AV[p.pid]:p.s==='ما بقاش';
@@ -4014,7 +4020,7 @@ function qtyHtml(p){const q=cart[p.n]||0;if(isOut(p))return '<span class="wst">�
 return q?`<div class="wq"><button type="button" data-d="${p.n}" aria-label="إنقاص">−</button><input inputmode="numeric" data-i="${p.n}" value="${q}" aria-label="الكمية"><button type="button" data-a="${p.n}" aria-label="زيادة">+</button></div>`:`<div class="wq"><button type="button" class="add" data-a="${p.n}">+ أضف</button></div>`}
 function card(p){const [b,n]=split(p.name);const pr=price(p);
 return `<article class="wk${cart[p.n]?' sel':''}${isOut(p)?' out':''}" id="wk${p.n}"><div class="wp">${OWN?`<button type="button" class="wed" data-e="${p.n}" aria-label="بدل الصورة">📷</button>`:''}${(IMG[p.n]||p.img)?`<img loading="lazy" src="${esc(IMG[p.n]||p.img)}" alt="">`:`<div class="mono">${esc(b||n)}</div>`}<span class="wnum">#${p.n}</span></div>
-<div class="wb"><div class="wnm">${b?`<b>${esc(b)}</b>`:''}${esc(n)}</div><div class="wpr${pr==null?' ask':''}">${pr==null?'الثمن عند الطلب':pr+' درهم'}</div><div class="wav ${isOut(p)?'no':'ok'}">${isOut(p)?'✕ نفد من المخزون':'✓ متوفر'}</div><div class="wqh">${qtyHtml(p)}</div></div></article>`}
+<div class="wb"><div class="wnm">${b?`<b>${esc(b)}</b>`:''}${esc(n)}</div>${USE[p.n]?`<div class="wuse">${USE[p.n]}</div>`:''}<div class="wpr${pr==null?' ask':''}">${pr==null?'الثمن عند الطلب':pr+' درهم'}</div><div class="wav ${isOut(p)?'no':'ok'}">${isOut(p)?'✕ نفد من المخزون':'✓ متوفر'}</div><div class="wqh">${qtyHtml(p)}</div></div></article>`}
 function draw(){const q=$('wq').value.trim().toLowerCase();let h='';
 if(!curCat||!CAT.some(p=>p.c===curCat))curCat=(CATS.find(([id])=>CAT.some(p=>p.c===id))||[])[0];
 document.querySelectorAll('#wChips .wcb').forEach(b=>b.classList.toggle('on',!q&&b.dataset.go==='w-'+curCat));
