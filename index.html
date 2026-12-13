@@ -4050,7 +4050,7 @@ if(!uidv){go.disabled=false;go.textContent='ارسل الطلب';$('wErr').textC
 try{await ns.collection('web_orders').doc(id).set({id,name,phone,note,loc,lines,total:tot,at:new Date().toISOString(),uid:uidv});
 cart={};saveCart();$('wDlg').innerHTML='';$('wList').innerHTML=`<div class="wok"><div class="big">✓</div><h2>توصل الطلب ديالك</h2><p>شكرا ${esc(name)}، غادي نتواصلو معاك قريب.</p><p><button type="button" class="wsend" id="wAgain">طلب جديد</button></p></div>`;bar();$('wAgain').onclick=draw}
 catch(e){go.disabled=false;go.textContent='ارسل الطلب';$('wErr').textContent='ما تصيفطش الطلب. تأكد من الإنترنت وعاود.'}}});
-window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own;w.scrollTop=0;draw()};
+window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own||location.hash==='#commande';w.scrollTop=0;draw()};
 $('wClose').onclick=()=>{$('webShop').hidden=true;if(location.hash==='#commande')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 })();
 </script>
