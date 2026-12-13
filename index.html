@@ -2946,7 +2946,9 @@ Reply with ONLY this JSON:
   };
   // ---------- start ----------
   function renderParties() { const set = [...new Set(moves.map(m => m.party).filter(Boolean))].sort(); $("partyList").innerHTML = set.map(x => `<option value="${esc(x)}">`).join(""); }
-  function renderAll() { renderCBc(); renderParties(); renderCats(); if (!$("vParties").hidden) renderParties2(); renderTiles(); renderTicket(); renderVentes(); renderStock(); renderCatalogue(); renderRadarCard(); renderCount(); }
+  let __avLast = "", __avT = 0;
+  function pubAvail() { if (typeof db === "undefined" || !db || !db.collection) return; try { const m = {}; products.forEach(p => { m[p.id] = stockOf(p.id) > 0 ? 1 : 0; }); const j = JSON.stringify(m); if (j === __avLast) return; __avLast = j; db.collection("pub").doc("avail").set({ m, at: new Date().toISOString() }).catch(() => { __avLast = ""; }); } catch (e) {} }
+  function renderAll() { clearTimeout(__avT); __avT = setTimeout(pubAvail, 1500); renderCBc(); renderParties(); renderCats(); if (!$("vParties").hidden) renderParties2(); renderTiles(); renderTicket(); renderVentes(); renderStock(); renderCatalogue(); renderRadarCard(); renderCount(); }
   function status(ok, text) { $("dbDot").classList.toggle("ok", ok); $("dbText").textContent = text; }
   function startLocal() {
     if (PREVIEW && DEMO) { products = DEMO.products.map(p => Object.assign({}, p)); moves = DEMO.moves.map(m => Object.assign({}, m)); { const last = Math.max(...moves.map(m => new Date(m.at).getTime())), sh = Date.now() - 3600e3 - last; moves.forEach(m => m.at = new Date(new Date(m.at).getTime() + sh).toISOString()); } parties = (DEMO.parties || []).map(x => Object.assign({}, x)); status(false, "معاينة"); $("banner").hidden = false; $("banner").textContent = "معاينة فقط: 70 منتج، الأرقام من شيت «حساب الطلبية» (47 منتج). حتى حاجة هنا ما كتتسجلش فالسيستيم الحقيقي."; }
@@ -3944,6 +3946,7 @@ Reply with ONLY this JSON:
 #webShop .wh p{margin:0;opacity:.9}
 #webShop .wn{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #webShop .wc{display:flex;gap:6px;overflow-x:auto;flex:1 1 100%;scrollbar-width:none}
+#webShop .wav{font-size:12px;font-weight:700;margin:2px 0}#webShop .wav.ok{color:#16a34a}#webShop .wav.no{color:#dc2626}#webShop .wc .wcb.on{background:var(--acc,#2a8af6);color:#fff}
 #webShop .wc .wcb{border:0;font:inherit;cursor:pointer;flex:none;text-decoration:none;color:var(--ink);background:var(--tint);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px;display:flex;align-items:center}
 #webShop #wq{flex:1;font:16px var(--font);padding:9px 14px;border-radius:999px;border:1px solid var(--line);min-height:42px}
 #webShop main{max-width:1200px;margin:0 auto;padding:0 12px 120px}
@@ -4001,17 +4004,20 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const $=id=>document.getElementById(id);
 const price=p=>{const m=String(p.p).match(/\d+/);return m?+m[0]:null};
 const split=n=>{const b=BR.find(x=>n.toLowerCase().startsWith(x.toLowerCase()));return b&&n.length>b.length+2?[b,n.slice(b.length).trim()]:['',n]};
-let cart={},ns=null,usr=null;
+let cart={},ns=null,usr=null,AV=null,curCat=null,avSub=null;
+const isOut=p=>AV&&p.pid&&(p.pid in AV)?!AV[p.pid]:p.s==='ما بقاش';
 try{cart=JSON.parse(localStorage.getItem('web_cart')||'{}')||{}}catch(e){}
 const saveCart=()=>{try{localStorage.setItem('web_cart',JSON.stringify(cart))}catch(e){}};
 const byN=n=>CAT.find(p=>p.n===+n);
-function qtyHtml(p){const q=cart[p.n]||0;if(p.s==='ما بقاش')return '<span class="wst">غير متوفر</span>';
+function qtyHtml(p){const q=cart[p.n]||0;if(isOut(p))return '<span class="wst">غير متوفر</span>';
 return q?`<div class="wq"><button type="button" data-d="${p.n}" aria-label="إنقاص">−</button><input inputmode="numeric" data-i="${p.n}" value="${q}" aria-label="الكمية"><button type="button" data-a="${p.n}" aria-label="زيادة">+</button></div>`:`<div class="wq"><button type="button" class="add" data-a="${p.n}">+ أضف</button></div>`}
 function card(p){const [b,n]=split(p.name);const pr=price(p);
-return `<article class="wk${cart[p.n]?' sel':''}${p.s==='ما بقاش'?' out':''}" id="wk${p.n}"><div class="wp">${p.img?`<img loading="lazy" src="${esc(p.img)}" alt="">`:`<div class="mono">${esc(b||n)}</div>`}<span class="wnum">#${p.n}</span></div>
-<div class="wb"><div class="wnm">${b?`<b>${esc(b)}</b>`:''}${esc(n)}</div><div class="wpr${pr==null?' ask':''}">${pr==null?'الثمن عند الطلب':pr+' درهم'}${p.s==='قريبا'?' <span class="wst">· قريبا</span>':''}</div><div class="wqh">${qtyHtml(p)}</div></div></article>`}
+return `<article class="wk${cart[p.n]?' sel':''}${isOut(p)?' out':''}" id="wk${p.n}"><div class="wp">${p.img?`<img loading="lazy" src="${esc(p.img)}" alt="">`:`<div class="mono">${esc(b||n)}</div>`}<span class="wnum">#${p.n}</span></div>
+<div class="wb"><div class="wnm">${b?`<b>${esc(b)}</b>`:''}${esc(n)}</div><div class="wpr${pr==null?' ask':''}">${pr==null?'الثمن عند الطلب':pr+' درهم'}</div><div class="wav ${isOut(p)?'no':'ok'}">${isOut(p)?'✕ نفد من المخزون':'✓ متوفر'}</div><div class="wqh">${qtyHtml(p)}</div></div></article>`}
 function draw(){const q=$('wq').value.trim().toLowerCase();let h='';
-for(const [id,t] of CATS){const L=CAT.filter(p=>p.c===id&&(!q||p.name.toLowerCase().includes(q)||String(p.n)===q.replace('#','')));if(!L.length)continue;
+if(!curCat||!CAT.some(p=>p.c===curCat))curCat=(CATS.find(([id])=>CAT.some(p=>p.c===id))||[])[0];
+document.querySelectorAll('#wChips .wcb').forEach(b=>b.classList.toggle('on',!q&&b.dataset.go==='w-'+curCat));
+for(const [id,t] of CATS){if(!q&&id!==curCat)continue;const L=CAT.filter(p=>p.c===id&&(!q||p.name.toLowerCase().includes(q)||String(p.n)===q.replace('#','')));if(!L.length)continue;
 h+=`<section id="w-${id}"><h2>${t}<small>${L.length}</small></h2><div class="wg">${L.map(card).join('')}</div></section>`}
 $('wList').innerHTML=h||'<p style="text-align:center;color:var(--muted);padding:40px">لا توجد نتائج</p>';bar()}
 function upd(n){const p=byN(n),el=$('wk'+n);if(!el)return;el.classList.toggle('sel',!!cart[n]);el.querySelector('.wqh').innerHTML=qtyHtml(p);bar();saveCart()}
@@ -4023,7 +4029,7 @@ if(a){const n=a.dataset.a;cart[n]=(cart[n]||0)+1;upd(n)}else if(d){const n=d.dat
 $('wList').addEventListener('change',e=>{const i=e.target.closest('[data-i]');if(!i)return;const n=i.dataset.i;const v=Math.max(0,Math.min(999,parseInt(i.value,10)||0));if(v)cart[n]=v;else delete cart[n];upd(n)});
 $('wq').addEventListener('input',draw);
 $('wChips').innerHTML=CATS.map(([id,t])=>CAT.some(p=>p.c===id)?`<button type="button" class="wcb" data-go="w-${id}">${t}</button>`:'').join('');
-$('wChips').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();const s=$(a.dataset.go);if(s)s.scrollIntoView({behavior:'smooth',block:'start'})});
+$('wChips').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();curCat=a.dataset.go.slice(2);$('wq').value='';draw();$('webShop').scrollTop=0});
 function me(){try{return JSON.parse(localStorage.getItem('web_me')||'{}')||{}}catch(e){return {}}}
 $('wSend').addEventListener('click',()=>{const m=me();const ks=Object.keys(cart).filter(k=>cart[k]>0&&byN(k));
 const tot=ks.reduce((s,k)=>s+(price(byN(k))||0)*cart[k],0);
@@ -4050,7 +4056,7 @@ if(!uidv){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').tex
 try{await ns.collection('web_orders').doc(id).set({id,name,phone,note,loc,lines,total:tot,at:new Date().toISOString(),uid:uidv});
 cart={};saveCart();$('wDlg').innerHTML='';$('wList').innerHTML=`<div class="wok"><div class="big">✓</div><h2>تم استلام طلبك</h2><p>شكرًا ${esc(name)}، سنتواصل معك قريبًا.</p><p><button type="button" class="wsend" id="wAgain">طلب جديد</button></p></div>`;bar();$('wAgain').onclick=draw}
 catch(e){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').textContent='لم يُرسل الطلب. تحقق من الإنترنت وحاول مجددًا.'}}});
-window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own||location.hash==='#commande';w.scrollTop=0;draw()};
+window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own||location.hash==='#commande';if(!avSub&&n&&n.collection)avSub=n.collection('pub').doc('avail').onSnapshot(d=>{AV=d.exists&&d.data().m||null;draw()},()=>{});w.scrollTop=0;draw()};
 $('wClose').onclick=()=>{$('webShop').hidden=true;if(location.hash==='#commande')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 })();
 </script>
