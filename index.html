@@ -3961,6 +3961,7 @@ Reply with ONLY this JSON:
 #webShop .wp{background:var(--pane);aspect-ratio:1;display:grid;place-items:center;position:relative}
 #webShop .wp img{width:84%;height:84%;object-fit:contain}
 #webShop .wp .mono{font-weight:700;color:var(--acc);opacity:.6;padding:8px;text-align:center}
+#webShop .wed{position:absolute;top:6px;inset-inline-end:6px;z-index:2;border:0;border-radius:999px;width:36px;height:36px;background:#fff;box-shadow:0 1px 4px #0003;font-size:18px;cursor:pointer}
 #webShop .wnum{position:absolute;top:8px;inset-inline-start:8px;background:var(--acc);color:#fff;font-size:12px;border-radius:999px;padding:2px 8px}
 #webShop .wb{padding:9px 11px 11px;display:flex;flex-direction:column;gap:6px;flex:1}
 #webShop .wnm{font-size:14px;line-height:1.3;direction:ltr;text-align:right;flex:1}
@@ -4004,7 +4005,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const $=id=>document.getElementById(id);
 const price=p=>{const m=String(p.p).match(/\d+/);return m?+m[0]:null};
 const split=n=>{const b=BR.find(x=>n.toLowerCase().startsWith(x.toLowerCase()));return b&&n.length>b.length+2?[b,n.slice(b.length).trim()]:['',n]};
-let cart={},ns=null,usr=null,AV=null,curCat=null,avSub=null;
+let cart={},ns=null,usr=null,AV=null,curCat=null,avSub=null,OWN=false,IMG={};
 const isOut=p=>AV&&p.pid&&(p.pid in AV)?!AV[p.pid]:p.s==='ما بقاش';
 try{cart=JSON.parse(localStorage.getItem('web_cart')||'{}')||{}}catch(e){}
 const saveCart=()=>{try{localStorage.setItem('web_cart',JSON.stringify(cart))}catch(e){}};
@@ -4012,7 +4013,7 @@ const byN=n=>CAT.find(p=>p.n===+n);
 function qtyHtml(p){const q=cart[p.n]||0;if(isOut(p))return '<span class="wst">غير متوفر</span>';
 return q?`<div class="wq"><button type="button" data-d="${p.n}" aria-label="إنقاص">−</button><input inputmode="numeric" data-i="${p.n}" value="${q}" aria-label="الكمية"><button type="button" data-a="${p.n}" aria-label="زيادة">+</button></div>`:`<div class="wq"><button type="button" class="add" data-a="${p.n}">+ أضف</button></div>`}
 function card(p){const [b,n]=split(p.name);const pr=price(p);
-return `<article class="wk${cart[p.n]?' sel':''}${isOut(p)?' out':''}" id="wk${p.n}"><div class="wp">${p.img?`<img loading="lazy" src="${esc(p.img)}" alt="">`:`<div class="mono">${esc(b||n)}</div>`}<span class="wnum">#${p.n}</span></div>
+return `<article class="wk${cart[p.n]?' sel':''}${isOut(p)?' out':''}" id="wk${p.n}"><div class="wp">${OWN?`<button type="button" class="wed" data-e="${p.n}" aria-label="بدل الصورة">📷</button>`:''}${(IMG[p.n]||p.img)?`<img loading="lazy" src="${esc(IMG[p.n]||p.img)}" alt="">`:`<div class="mono">${esc(b||n)}</div>`}<span class="wnum">#${p.n}</span></div>
 <div class="wb"><div class="wnm">${b?`<b>${esc(b)}</b>`:''}${esc(n)}</div><div class="wpr${pr==null?' ask':''}">${pr==null?'الثمن عند الطلب':pr+' درهم'}</div><div class="wav ${isOut(p)?'no':'ok'}">${isOut(p)?'✕ نفد من المخزون':'✓ متوفر'}</div><div class="wqh">${qtyHtml(p)}</div></div></article>`}
 function draw(){const q=$('wq').value.trim().toLowerCase();let h='';
 if(!curCat||!CAT.some(p=>p.c===curCat))curCat=(CATS.find(([id])=>CAT.some(p=>p.c===id))||[])[0];
@@ -4024,7 +4025,8 @@ function upd(n){const p=byN(n),el=$('wk'+n);if(!el)return;el.classList.toggle('s
 function bar(){const ks=Object.keys(cart).filter(k=>cart[k]>0&&byN(k));const pcs=ks.reduce((s,k)=>s+cart[k],0);
 const tot=ks.reduce((s,k)=>s+(price(byN(k))||0)*cart[k],0);
 $('wCnt').textContent=ks.length?`${ks.length} منتج · ${pcs} قطعة`:'لم تختر أي منتج';$('wTot').textContent=ks.length?tot+' درهم':'';$('wSend').disabled=!ks.length}
-$('wList').addEventListener('click',e=>{const a=e.target.closest('[data-a]'),d=e.target.closest('[data-d]');
+$('wList').addEventListener('click',e=>{const ed=e.target.closest('[data-e]');if(ed&&OWN){const n=ed.dataset.e,p=byN(n);const fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.onchange=()=>{const f=fi.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=async()=>{const r=Math.min(600/im.width,600/im.height,1),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',0.82);IMG[n]=d;draw();try{await ns.collection('pub').doc('img_'+n).set({d,at:new Date().toISOString()});if(p&&p.pid)await ns.collection('products').doc(p.pid).set({photo:d},{merge:true});ed.textContent='✓'}catch(err){alert('ما تسجلاتش الصورة: '+(err.code||err.message))}};im.src=u};fi.click();return}
+const a=e.target.closest('[data-a]'),d=e.target.closest('[data-d]');
 if(a){const n=a.dataset.a;cart[n]=(cart[n]||0)+1;upd(n)}else if(d){const n=d.dataset.d;cart[n]=Math.max(0,(cart[n]||0)-1);if(!cart[n])delete cart[n];upd(n)}});
 $('wList').addEventListener('change',e=>{const i=e.target.closest('[data-i]');if(!i)return;const n=i.dataset.i;const v=Math.max(0,Math.min(999,parseInt(i.value,10)||0));if(v)cart[n]=v;else delete cart[n];upd(n)});
 $('wq').addEventListener('input',draw);
@@ -4056,7 +4058,7 @@ if(!uidv){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').tex
 try{await ns.collection('web_orders').doc(id).set({id,name,phone,note,loc,lines,total:tot,at:new Date().toISOString(),uid:uidv});
 cart={};saveCart();$('wDlg').innerHTML='';$('wList').innerHTML=`<div class="wok"><div class="big">✓</div><h2>تم استلام طلبك</h2><p>شكرًا ${esc(name)}، سنتواصل معك قريبًا.</p><p><button type="button" class="wsend" id="wAgain">طلب جديد</button></p></div>`;bar();$('wAgain').onclick=draw}
 catch(e){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').textContent='لم يُرسل الطلب. تحقق من الإنترنت وحاول مجددًا.'}}});
-window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own||location.hash==='#commande';if(!avSub&&n&&n.collection)avSub=n.collection('pub').doc('avail').onSnapshot(d=>{AV=d.exists&&d.data().m||null;draw()},()=>{});w.scrollTop=0;draw()};
+window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own||location.hash==='#commande';OWN=!!own;if(!avSub&&n&&n.collection)avSub=n.collection('pub').onSnapshot(s=>{s.forEach(d=>{const x=d.data();if(d.id==='avail')AV=x.m||null;else if(d.id.startsWith('img_')&&x.d)IMG[d.id.slice(4)]=x.d});draw()},()=>{});w.scrollTop=0;draw()};
 $('wClose').onclick=()=>{$('webShop').hidden=true;if(location.hash==='#commande')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 })();
 </script>
