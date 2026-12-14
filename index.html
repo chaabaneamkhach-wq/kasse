@@ -4012,7 +4012,12 @@ const BKEY=n=>{const l=n.toLowerCase();const b=BR.find(x=>l.startsWith(x.toLower
 const ks=Object.keys(cnt).filter(k=>k&&cnt[k]>1).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));CATS.length=0;ks.forEach(k=>CATS.push(['b_'+k,k]));CATS.push(['b_other','ماركات أخرى'])})();
 const split=n=>{const b=BR.find(x=>n.toLowerCase().startsWith(x.toLowerCase()));return b&&n.length>b.length+2?[b,n.slice(b.length).trim()]:['',n]};
 let cart={},ns=null,usr=null,AV=null,curCat=null,avSub=null,OWN=false,IMG={};
-const isOut=p=>AV&&p.pid&&(p.pid in AV)?!AV[p.pid]:p.s==='ما بقاش';
+const isOut=p=>(p.s||'متوفر').trim()!=='متوفر';
+const avTxt=p=>{const s=(p.s||'').trim();return s==='ما بقاش'?'✕ نفد من المخزون':'⏳ '+s};
+const SHEET_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vQbumLktwF8u3TY3oLeCNIw-X7iWCZHald7riUAmNKLZ3dXc0UXwluM3YP28-Ox7ixhWTPl0wTqdW1v/pub?gid=1766749588&single=true&output=csv';
+function csvRows(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f!==''||r.length){r.push(f);R.push(r)}return R}
+function loadSheet(){fetch(SHEET_CSV,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const m={};csvRows(t).forEach(r=>{const n=parseInt((r[0]||'').trim(),10);if(String(n)===(r[0]||'').trim())m[n]=r});CAT.forEach(p=>{const r=m[p.n];if(!r)return;const pr=(r[2]||'').trim(),st=(r[3]||'').trim();if(pr)p.p=/^\d+(\.\d+)?$/.test(pr)?pr+' DH':pr;if(st)p.s=st});if(!$('webShop').hidden)draw()}).catch(()=>{})}
+loadSheet();
 try{cart=JSON.parse(localStorage.getItem('web_cart')||'{}')||{}}catch(e){}
 const saveCart=()=>{try{localStorage.setItem('web_cart',JSON.stringify(cart))}catch(e){}};
 const byN=n=>CAT.find(p=>p.n===+n);
@@ -4020,7 +4025,7 @@ function qtyHtml(p){const q=cart[p.n]||0;if(isOut(p))return '<span class="wst">�
 return q?`<div class="wq"><button type="button" data-d="${p.n}" aria-label="إنقاص">−</button><input inputmode="numeric" data-i="${p.n}" value="${q}" aria-label="الكمية"><button type="button" data-a="${p.n}" aria-label="زيادة">+</button></div>`:`<div class="wq"><button type="button" class="add" data-a="${p.n}">+ أضف</button></div>`}
 function card(p){const [b,n]=split(p.name);const pr=price(p);
 return `<article class="wk${cart[p.n]?' sel':''}${isOut(p)?' out':''}" id="wk${p.n}"><div class="wp">${OWN?`<button type="button" class="wed" data-e="${p.n}" aria-label="بدل الصورة">📷</button>`:''}${(IMG[p.n]||p.img)?`<img loading="lazy" src="${esc(IMG[p.n]||p.img)}" alt="">`:`<div class="mono">${esc(b||n)}</div>`}<span class="wnum">#${p.n}</span></div>
-<div class="wb"><div class="wnm">${b?`<b>${esc(b)}</b>`:''}${esc(n)}</div>${USE[p.n]?`<div class="wuse">${USE[p.n]}</div>`:''}<div class="wpr${pr==null?' ask':''}">${pr==null?'الثمن عند الطلب':pr+' درهم'}</div><div class="wav ${isOut(p)?'no':'ok'}">${isOut(p)?'✕ نفد من المخزون':'✓ متوفر'}</div><div class="wqh">${qtyHtml(p)}</div></div></article>`}
+<div class="wb"><div class="wnm">${b?`<b>${esc(b)}</b>`:''}${esc(n)}</div>${USE[p.n]?`<div class="wuse">${USE[p.n]}</div>`:''}<div class="wpr${pr==null?' ask':''}">${pr==null?'الثمن عند الطلب':pr+' درهم'}</div><div class="wav ${isOut(p)?'no':'ok'}">${isOut(p)?avTxt(p):'✓ متوفر'}</div><div class="wqh">${qtyHtml(p)}</div></div></article>`}
 function draw(){const q=$('wq').value.trim().toLowerCase();let h='';
 if(!curCat||!CAT.some(p=>p.c===curCat))curCat=(CATS.find(([id])=>CAT.some(p=>p.c===id))||[])[0];
 document.querySelectorAll('#wChips .wcb').forEach(b=>b.classList.toggle('on',!q&&b.dataset.go==='w-'+curCat));
@@ -4064,7 +4069,7 @@ if(!uidv){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').tex
 try{await ns.collection('web_orders').doc(id).set({id,name,phone,note,loc,lines,total:tot,at:new Date().toISOString(),uid:uidv});
 cart={};saveCart();$('wDlg').innerHTML='';$('wList').innerHTML=`<div class="wok"><div class="big">✓</div><h2>تم استلام طلبك</h2><p>شكرًا ${esc(name)}، سنتواصل معك قريبًا.</p><p><button type="button" class="wsend" id="wAgain">طلب جديد</button></p></div>`;bar();$('wAgain').onclick=draw}
 catch(e){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').textContent='لم يُرسل الطلب. تحقق من الإنترنت وحاول مجددًا.'}}});
-window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own||location.hash==='#commande';OWN=!!own;if(!avSub&&n&&n.collection)avSub=n.collection('pub').onSnapshot(s=>{s.forEach(d=>{const x=d.data();if(d.id==='avail')AV=x.m||null;else if(d.id.startsWith('img_')&&x.d)IMG[d.id.slice(4)]=x.d});draw()},()=>{});w.scrollTop=0;draw()};
+window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;$('wClose').hidden=!own||location.hash==='#commande';OWN=!!own;if(!avSub&&n&&n.collection)avSub=n.collection('pub').onSnapshot(s=>{s.forEach(d=>{const x=d.data();if(d.id.startsWith('img_')&&x.d)IMG[d.id.slice(4)]=x.d});draw()},()=>{});w.scrollTop=0;draw()};
 $('wClose').onclick=()=>{$('webShop').hidden=true;if(location.hash==='#commande')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 })();
 </script>
