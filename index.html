@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
+<script>if(location.hash==="#commande")document.documentElement.classList.add("wmode")</script><style>html.wmode body>:not(#webShop){visibility:hidden!important}html.wmode #webShop,html.wmode #toast{visibility:visible!important}html.wmode body{background:#fff}</style>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -3915,9 +3916,8 @@ Reply with ONLY this JSON:
       auth.onAuthStateChanged(async u => {
         if (wantShop) {
           if (!u) { try { await auth.signInAnonymously(); } catch (e) { toast("ما قدرناش نتصلو، عاود"); } return; }
-          const own = await isOwnerU(u);
-          if (window.__webShop) window.__webShop(fs, window.__wUser, own);
-          if (!own) return;
+          if (window.__webShop) window.__webShop(fs, window.__wUser, false);
+          return;
         }
         if (!u || u.isAnonymous) { showGate(""); return; }
         if (!(await isOwnerU(u))) { showGate("هاد الحساب (" + u.email + ") ماشي ديال مول المحل.", true); return; }
@@ -4075,7 +4075,9 @@ if(!uidv){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').tex
 try{await ns.collection('web_orders').doc(id).set({id,name,phone,note,loc,lines,total:tot,at:new Date().toISOString(),uid:uidv});
 cart={};saveCart();$('wDlg').innerHTML='';$('wList').innerHTML=`<div class="wok"><div class="big">✓</div><h2>تم استلام طلبك</h2><p>شكرًا ${esc(name)}، سنتواصل معك قريبًا.</p><p><button type="button" class="wsend" id="wAgain">طلب جديد</button></p></div>`;bar();$('wAgain').onclick=draw}
 catch(e){go.disabled=false;go.textContent='إرسال الطلب';$('wErr').textContent='لم يُرسل الطلب. تحقق من الإنترنت وحاول مجددًا.'}}});
-window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;if(Date.now()-sheetAt>30000)loadSheet();$('wClose').hidden=!own||location.hash==='#commande';OWN=!!own;if(!avSub&&n&&n.collection)avSub=n.collection('pub').onSnapshot(s=>{s.forEach(d=>{const x=d.data();if(d.id.startsWith('img_')&&x.d)IMG[d.id.slice(4)]=x.d});draw()},()=>{});w.scrollTop=0;draw()};
+window.__webShop=(n,u,own)=>{ns=n;usr=u;const w=$('webShop');w.hidden=false;if(Date.now()-sheetAt>30000)loadSheet();OWN=!!own&&location.hash!=='#commande';$('wClose').hidden=!OWN;if(!avSub&&n&&n.collection)avSub=n.collection('pub').onSnapshot(s=>{s.forEach(d=>{const x=d.data();if(d.id.startsWith('img_')&&x.d)IMG[d.id.slice(4)]=x.d});draw()},()=>{});w.scrollTop=0;draw()};
+if(location.hash==='#commande'){$('webShop').hidden=false;$('wClose').hidden=true;draw()}
+window.addEventListener('hashchange',()=>{const r=document.documentElement;if(location.hash==='#commande'){r.classList.add('wmode');OWN=false;$('wClose').hidden=true;draw()}else if(r.classList.contains('wmode'))location.reload()});
 $('wClose').onclick=()=>{$('webShop').hidden=true;if(location.hash==='#commande')try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
 })();
 </script>
